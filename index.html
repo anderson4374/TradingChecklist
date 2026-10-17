@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Checklist">
 <meta name="theme-color" content="#0b0e17">
 <!-- Bumped on every change. The running page compares this against the live file to detect a stale copy. -->
-<meta name="app-version" content="2026-10-16.4">
+<meta name="app-version" content="2026-10-17.1">
 
 
 
@@ -2034,7 +2034,9 @@ function renderExtraTrades() {
         aligned = unanimous || trade.h1 === majorityDir || trade.m15 === majorityDir;
       }
     }
-    const canResolve = allFilled;
+    // Same rule as the official trades: nothing counts until the session question is Yes.
+    const sessionOk = trade.session === true;
+    const canResolve = allFilled && sessionOk;
 
     const card = document.createElement('div');
     let statusClass = '';
@@ -2046,7 +2048,7 @@ function renderExtraTrades() {
     const isResolved = trade.outcome !== null;
     if (isResolved && uiExpanded[resolvedKey] !== true) {
       card.classList.add('collapsed');
-      renderResolvedSummaryRow(card, trade, resolvedKey, renderExtraTrades, false, 'Trade ' + (resolvedOfficialCount + i + 1));
+      renderResolvedSummaryRow(card, trade, resolvedKey, renderExtraTrades, false, 'Trade ' + (resolvedOfficialCount + i + 1), true);
       container.appendChild(card);
       return;
     }
@@ -2061,7 +2063,8 @@ function renderExtraTrades() {
     let badgeClass = '', badgeText = 'NOT LOGGED';
     if (trade.outcome === 'stopped') { badgeClass = ' stopped'; badgeText = 'STOPPED OUT'; }
     else if (trade.outcome === 'clean') { badgeClass = ' closed-clean'; badgeText = 'PROFIT'; }
-    else if (allFilled) { badgeClass = aligned ? ' go' : ' not-aligned'; badgeText = aligned ? 'GO' : 'NOT ALIGNED'; }
+    else if (trade.session === false) { badgeClass = ' locked'; badgeText = 'OUT OF SESSION'; }
+    else if (allFilled && sessionOk) { badgeClass = aligned ? ' go' : ' not-aligned'; badgeText = aligned ? 'GO' : 'NOT ALIGNED'; }
 
     const nameWrap = document.createElement('div');
     nameWrap.className = 'trade-name-wrap';
@@ -2069,6 +2072,21 @@ function renderExtraTrades() {
     nameSpan.className = 'trade-name';
     nameSpan.textContent = 'Trade ' + (resolvedOfficialCount + i + 1);
     nameWrap.appendChild(nameSpan);
+
+    // Answered Yes: the question folds into a pill beside the name (tap to change until resolved).
+    if (sessionOk) {
+      const sessionPill = document.createElement('span');
+      sessionPill.className = 'rs-chip yes session-pill' + (isResolved ? '' : ' tappable');
+      sessionPill.innerHTML = 'Session <span class="rs-mark">&#10003;</span>';
+      if (!isResolved) {
+        sessionPill.title = 'Tap to change';
+        sessionPill.addEventListener('click', () => {
+          uiExpanded['extra' + i + ':session'] = true;
+          renderExtraTrades();
+        });
+      }
+      nameWrap.appendChild(sessionPill);
+    }
 
     const resetKey = 'extrareset:' + i;
     const isArmed = resetArmed[resetKey] === true;
@@ -2107,9 +2125,12 @@ function renderExtraTrades() {
     head.appendChild(badgeSpan);
     card.appendChild(head);
 
-    if (isResolved) renderResolvedSummaryRow(card, trade, resolvedKey, renderExtraTrades, true);
-    renderTradeTrendRow(card, trade, 'extra' + i, false, renderExtraTrades);
-    renderConditionsInto(card, trade, 'extra' + i, false, renderExtraTrades);
+    // Open trade: session question first, and the rest stays locked until it is Yes.
+    const itemsLocked = !isResolved && !sessionOk;
+    if (isResolved) renderResolvedSummaryRow(card, trade, resolvedKey, renderExtraTrades, true, undefined, true);
+    if (!isResolved) renderSessionGate(card, trade, 'extra' + i + ':session', renderExtraTrades);
+    renderTradeTrendRow(card, trade, 'extra' + i, itemsLocked, renderExtraTrades);
+    renderConditionsInto(card, trade, 'extra' + i, itemsLocked, renderExtraTrades);
 
     if (trade.outcome === null) {
       if (canResolve) {
