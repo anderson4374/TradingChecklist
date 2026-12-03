@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Checklist">
 <meta name="theme-color" content="#0b0e17">
 <!-- Bumped on every change. The running page compares this against the live file to detect a stale copy. -->
-<meta name="app-version" content="2026-10-17.1">
+<meta name="app-version" content="2026-12-02.1">
 
 
 
@@ -23,6 +23,7 @@
 
 :root {
   --page-bg: radial-gradient(120% 140% at 15% 0%, #1a2036 0%, #0b0e17 45%, #06070c 100%);
+  --page-edge: #0b0e17;
   --text-primary: #F0F3F8;
   --text-body: #C7CEDC;
   --text-muted: #7C8698;
@@ -52,6 +53,7 @@
 
 [data-theme="light"] {
   --page-bg: radial-gradient(120% 140% at 15% 0%, #DCE3F5 0%, #E7ECF6 45%, #EFF2F8 100%);
+  --page-edge: #E7ECF6;
   --text-primary: #12141C;
   --text-body: #333947;
   --text-muted: #4B5568;
@@ -82,9 +84,14 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* iOS fills the areas a page can't draw into (the iPhone Duo's side status bar,
+   overscroll) with this solid color. Without it they show white. */
+html { background-color: var(--page-edge); }
+
 body {
   font-family: 'Inter', sans-serif;
-  background: var(--page-bg);
+  /* The gradient fades into --page-edge at both sides so no seam shows next to a side status bar. */
+  background: linear-gradient(90deg, var(--page-edge) 0%, transparent 18%, transparent 82%, var(--page-edge) 100%), var(--page-bg);
   color: var(--text-primary);
   min-height: 100vh;
   padding: calc(20px + env(safe-area-inset-top, 0px)) calc(22px + env(safe-area-inset-right, 0px)) 110px calc(22px + env(safe-area-inset-left, 0px));
@@ -2579,6 +2586,9 @@ function applyTheme(theme) {
     document.documentElement.removeAttribute('data-theme');
     toggle.innerHTML = MOON_SVG;
   }
+  // Keep the system bars the same color as the page edge in either theme.
+  const edge = getComputedStyle(document.documentElement).getPropertyValue('--page-edge').trim();
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', edge);
 }
 
 function loadTheme() {
