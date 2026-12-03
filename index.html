@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Checklist">
 <meta name="theme-color" content="#0b0e17">
 <!-- Bumped on every change. The running page compares this against the live file to detect a stale copy. -->
-<meta name="app-version" content="2026-12-02.1">
+<meta name="app-version" content="2026-12-02.2">
 
 
 
@@ -645,8 +645,9 @@ h1 {
 
 .floating-clock {
   position: fixed;
-  top: calc(76px + env(safe-area-inset-top, 0px));
-  right: calc(14px + env(safe-area-inset-right, 0px));
+  /* At the top of the page this lines up with the "Stops today" row, clear of the title. */
+  top: calc(108px + env(safe-area-inset-top, 0px));
+  right: calc(22px + env(safe-area-inset-right, 0px));
   font-family: 'JetBrains Mono', monospace;
   font-size: 12px;
   font-weight: 600;
